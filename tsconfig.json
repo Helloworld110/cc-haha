@@ -13,6 +13,9 @@
       "color-diff-napi": [
         "./stubs/color-diff-napi.ts"
       ],
+      "audio-capture-napi": [
+        "./stubs/audio-capture-napi.ts"
+      ],
       "src/*": [
         "./src/*"
       ]
