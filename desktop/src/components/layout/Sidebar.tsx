@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../shared/ConfirmDialog'
 import type { SessionListItem } from '../../types/session'
 import { useTabStore, SETTINGS_TAB_ID, SCHEDULED_TAB_ID } from '../../stores/tabStore'
 import { useChatStore } from '../../stores/chatStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 
 const isTauri = typeof window !== 'undefined' && ('__TAURI_INTERNALS__' in window || '__TAURI__' in window)
 const isWindows = typeof navigator !== 'undefined' && /Win/.test(navigator.platform)
@@ -43,6 +44,7 @@ export function Sidebar({ isMobile = false, onRequestClose }: SidebarProps) {
   const activeTabId = useTabStore((s) => s.activeTabId)
   const closeTab = useTabStore((s) => s.closeTab)
   const disconnectSession = useChatStore((s) => s.disconnectSession)
+  const observerSessionsHidden = useSettingsStore((s) => s.observerSessionsHidden)
   const [searchQuery, setSearchQuery] = useState('')
   const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number } | null>(null)
   const [pendingDeleteSessionId, setPendingDeleteSessionId] = useState<string | null>(null)
@@ -71,6 +73,14 @@ export function Sidebar({ isMobile = false, onRequestClose }: SidebarProps) {
 
   const filteredSessions = useMemo(() => {
     let result = sessions
+    if (observerSessionsHidden) {
+      result = result.filter((s) => {
+        const p = (s.projectPath || '').toLowerCase()
+        const w = (s.workDir || '').toLowerCase()
+        return !p.includes('claude-mem') && !p.includes('claude_mem') &&
+               !w.includes('/.claude-mem/observer-sessions')
+      })
+    }
     if (selectedProjects.length > 0) {
       result = result.filter((s) => selectedProjects.includes(s.projectPath))
     }
@@ -79,7 +89,7 @@ export function Sidebar({ isMobile = false, onRequestClose }: SidebarProps) {
       result = result.filter((s) => s.title.toLowerCase().includes(q))
     }
     return result
-  }, [sessions, selectedProjects, searchQuery])
+  }, [sessions, selectedProjects, searchQuery, observerSessionsHidden])
 
   const timeGroups = useMemo(() => groupByTime(filteredSessions), [filteredSessions])
   const showInitialLoading = isLoading && sessions.length === 0
